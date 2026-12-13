@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "CapCut auto-register + login/plan checker (API-only, multi-thread, proxy, Telegram)",
   "type": "module",
-  "main": "src/index.js",
+  "main": "src/telegram.js",
   "scripts": {
     "start": "node src/telegram.js",
     "cli": "node src/cli.js",
