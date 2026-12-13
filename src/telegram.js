@@ -411,6 +411,7 @@ async function startCheck(ctx, rows) {
 
   checkPool(rows, {
     threads,
+    shouldStop: () => jobs.cancel,
     onEvent: e => {
       if (e.level === 'ok' || e.level === 'fail') {
         job.done++;
@@ -444,6 +445,7 @@ async function startCheck(ctx, rows) {
     .finally(() => {
       stopTicker();
       jobs.check = null;
+      jobs.cancel = false;
     });
 }
 

@@ -415,6 +415,9 @@ export function daysLeft(epoch) {
 /** Compact plan label from the user_info subscription payload. */
 export function summarizePlan(sub) {
   if (!sub) return 'unknown';
+  // A bare string/number carries no plan structure; calling it "free" would
+  // be a guess, so report it as unknown instead.
+  if (typeof sub !== 'object') return 'unknown';
   if (typeof sub.plan === 'string' && sub.plan) return sub.plan;
   const d = sub?.data ?? sub;
   if (d?.subscribe_info?.flag === true) return 'pro';
@@ -489,21 +492,27 @@ export async function runPool({ threads, count, mode = 'register', onEvent, shou
 }
 
 /** Check a batch of existing accounts across threads. */
-export async function checkPool(accounts, { threads, onEvent } = {}) {
+export async function checkPool(accounts, { threads, onEvent, shouldStop = () => false } = {}) {
   const th = Number(threads ?? getSetting('threads'));
   const runId = newRun('check', th, accounts.length);
   const results = [];
 
+  if (!accounts.length) {
+    endRun(runId, 0, 0);
+    return { runId, ok: 0, failed: 0, results };
+  }
+
   // Shared cursor: `accounts` is only ever read, never mutated, so the
   // caller's array stays intact after the run.
   let next = 0;
-  const workerCount = Math.min(th, accounts.length) || 1;
+  const workerCount = Math.min(th, accounts.length);
 
   await Promise.all(
     Array.from({ length: workerCount }, async (_, i) => {
       const w = new Worker(i, { onEvent });
       try {
         for (;;) {
+          if (shouldStop()) break;
           if (next >= accounts.length) break;
           const acc = accounts[next++];
           try {

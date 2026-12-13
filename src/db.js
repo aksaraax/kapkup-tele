@@ -79,16 +79,26 @@ const upd = db.prepare(
 
 export function updateAccount(email, patch) {
   const cur = db.prepare('SELECT * FROM accounts WHERE email=?').get(email) ?? {};
+  // An explicit `null`/`''` in the patch must clear the column. Using `??`
+  // alone silently kept the old value, so a recovered account kept showing a
+  // stale "verification email timeout" message forever.
+  const keep = (key, fallback = null) =>
+    Object.hasOwn(patch, key) ? (patch[key] ?? null) : (cur[key] ?? fallback);
+  const cookies = Object.hasOwn(patch, 'cookies')
+    ? patch.cookies
+      ? JSON.stringify(patch.cookies)
+      : null
+    : cur.cookies ?? null;
   upd.run(
-    patch.status ?? cur.status ?? 'pending',
-    patch.error_code ?? cur.error_code ?? null,
-    patch.message ?? cur.message ?? null,
-    patch.user_id ?? cur.user_id ?? null,
-    patch.plan ?? cur.plan ?? null,
-    patch.plan_raw ?? cur.plan_raw ?? null,
-    patch.cookies ? JSON.stringify(patch.cookies) : cur.cookies ?? null,
-    patch.plan_expire ?? cur.plan_expire ?? null,
-    patch.plan_days ?? cur.plan_days ?? null,
+    keep('status', 'pending'),
+    keep('error_code'),
+    keep('message'),
+    keep('user_id'),
+    keep('plan'),
+    keep('plan_raw'),
+    cookies,
+    keep('plan_expire'),
+    keep('plan_days'),
     email
   );
 }

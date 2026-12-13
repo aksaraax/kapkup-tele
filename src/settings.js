@@ -134,7 +134,33 @@ function expandTemplate(tpl) {
   });
 }
 
-let pwSeq = 0;
+/**
+ * Rotation counter for `password_mode=list`.
+ *
+ * Persisted in the settings table under a private key so a service restart
+ * does not rewind rotation and hand out the same password again.
+ */
+const PW_SEQ_KEY = '__pw_seq';
+const seqStmt = db.prepare('SELECT value FROM settings WHERE key=?');
+const seqSet = db.prepare(
+  `INSERT INTO settings (key, value) VALUES (?, ?)
+   ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=datetime('now')`
+);
+
+let pwSeq = (() => {
+  const n = Number(seqStmt.get(PW_SEQ_KEY)?.value);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+})();
+
+function bumpSeq() {
+  const v = pwSeq++;
+  try {
+    seqSet.run(PW_SEQ_KEY, String(pwSeq));
+  } catch {
+    /* counter persistence is best-effort; rotation still works in-process */
+  }
+  return v;
+}
 
 /**
  * Password used for the next registration, following the saved strategy.
@@ -142,7 +168,7 @@ let pwSeq = 0;
  */
 export function nextPassword() {
   const mode = getSetting('password_mode');
-  const seq = pwSeq++;
+  const seq = bumpSeq();
 
   if (mode === 'fixed') {
     const v = getSetting('password_fixed');
@@ -183,4 +209,9 @@ export function passwordSummary() {
 /** Reset the rotation counter so list mode starts from the first entry. */
 export function resetPasswordSeq() {
   pwSeq = 0;
+  try {
+    seqSet.run(PW_SEQ_KEY, '0');
+  } catch {
+    /* ignore */
+  }
 }

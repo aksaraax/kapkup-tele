@@ -13,13 +13,26 @@ export function parseLine(raw) {
   const line = raw.trim();
   if (!line || line.startsWith('#') || line.startsWith('//')) return null;
 
-  // prefer explicit separators in order of reliability
+  // Try each separator and keep the first one whose left side is a valid
+  // address. Picking on "first separator present" broke on lines like
+  // "user:tag@host.com|pass", where the colon sits inside the local part.
   let parts = null;
   for (const sep of ['|', '\t', ':', ',', ';']) {
-    if (line.includes(sep)) {
+    if (!line.includes(sep)) continue;
+    const p = line.split(sep);
+    if (p.length < 2) continue;
+    const head = p[0].trim().toLowerCase();
+    if (!EMAIL_RE.test(head)) continue;
+    // password may contain the separator (e.g. "a:b") -> join the rest back
+    parts = [p[0], p.slice(1).join(sep)];
+    break;
+  }
+  // Fall back to the leftmost split when no candidate parsed cleanly.
+  if (!parts) {
+    for (const sep of ['|', '\t', ':', ',', ';']) {
+      if (!line.includes(sep)) continue;
       const p = line.split(sep);
       if (p.length >= 2) {
-        // password may contain the separator (e.g. "a:b") -> join the rest back
         parts = [p[0], p.slice(1).join(sep)];
         break;
       }
