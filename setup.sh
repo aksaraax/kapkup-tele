@@ -86,10 +86,11 @@ trap 'die "gagal di baris $LINENO (perintah: $BASH_COMMAND)"' ERR
 # ─── uninstall ────────────────────────────────────────────────────────────
 if [ "$UNINSTALL" -eq 1 ]; then
   step "Hentikan dan hapus service"
-  run systemctl --user stop "$SERVICE_NAME" || true
-  run systemctl --user disable "$SERVICE_NAME" || true
+  # Missing units are the normal case on a fresh machine, not an error.
+  run systemctl --user stop "$SERVICE_NAME" 2>/dev/null || true
+  run systemctl --user disable "$SERVICE_NAME" 2>/dev/null || true
   run rm -f "$HOME/.config/systemd/user/$SERVICE_NAME.service"
-  run systemctl --user daemon-reload || true
+  run systemctl --user daemon-reload 2>/dev/null || true
   # Files are never touched here, so do not name a path — it may not be the
   # one the service actually used.
   ok "service dihapus. folder instalasi dan .env tidak disentuh."
