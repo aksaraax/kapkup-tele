@@ -2,34 +2,89 @@
 # CapCut bot — one-shot VPS setup.
 # Idempotent: safe to re-run. Skips anything already done.
 #
-#   bash setup.sh                     # normal
+#   bash setup.sh                     # normal, tanya lokasi folder
+#   bash setup.sh --dir /opt/capcut   # tentukan lokasi sendiri
+#   bash setup.sh -d /opt/capcut      # versi pendek
 #   TG_TOKEN=xxx bash setup.sh        # non-interactive
 #   CAPCUT_DRY_RUN=1 bash setup.sh    # show plan, change nothing
 #   bash setup.sh --uninstall         # stop + remove service
 set -Eeuo pipefail
-
-# Track whether the caller pinned the location. An explicit APP_DIR must win
-# over auto-detection, otherwise running the script from inside a checkout
-# silently retargets an install the caller aimed somewhere else.
-APP_DIR_GIVEN=0
-[ -n "${APP_DIR:-}" ] && APP_DIR_GIVEN=1
-APP_DIR="${APP_DIR:-/root/apps/capcut}"
-REPO_URL="${REPO_URL:-https://github.com/aksaraax/kapkup-tele.git}"
-SERVICE_NAME="capcut-bot"
-NODE_MIN=22
-DRY="${CAPCUT_DRY_RUN:-0}"
 
 C_INFO=$'\033[36m'; C_OK=$'\033[32m'; C_WARN=$'\033[33m'; C_ERR=$'\033[31m'; C_OFF=$'\033[0m'
 step() { printf '\n%s==> %s%s\n' "$C_INFO" "$*" "$C_OFF"; }
 ok()   { printf '%s  ok%s %s\n' "$C_OK" "$C_OFF" "$*"; }
 warn() { printf '%s  ! %s %s\n' "$C_WARN" "$C_OFF" "$*"; }
 die()  { printf '%s  x %s%s\n' "$C_ERR" "$C_OFF" "$*" >&2; exit 1; }
+
+# ─── argumen ──────────────────────────────────────────────────────────────
+UNINSTALL=0
+CLI_DIR=""
+
+usage() {
+  cat <<'EOF'
+Pemakaian: setup.sh [opsi]
+
+  -d, --dir <path>   folder tempat bot dipasang (default: /root/apps/capcut)
+      --uninstall    hentikan + hapus service
+  -h, --help         tampilkan bantuan ini
+
+Variabel lingkungan:
+  APP_DIR            sama dengan --dir
+  TG_TOKEN           token bot, lewati pertanyaan
+  TG_ADMINS          user id admin, pisah koma
+  REPO_URL           ganti sumber repo
+  CAPCUT_DRY_RUN=1   tampilkan rencana, tidak mengubah apa pun
+EOF
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -d|--dir)
+      [ $# -ge 2 ] || die "$1 butuh sebuah path"
+      CLI_DIR="$2"; shift 2 ;;
+    --dir=*) CLI_DIR="${1#*=}"; shift ;;
+    --uninstall) UNINSTALL=1; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) die "opsi tidak dikenal: $1 (coba --help)" ;;
+  esac
+done
+
+# Track whether the caller pinned the location. An explicit APP_DIR must win
+# over auto-detection, otherwise running the script from inside a checkout
+# silently retargets an install the caller aimed somewhere else.
+APP_DIR_GIVEN=0
+[ -n "$CLI_DIR" ] && { APP_DIR="$CLI_DIR"; APP_DIR_GIVEN=1; }
+[ -n "${APP_DIR:-}" ] && APP_DIR_GIVEN=1
+APP_DIR="${APP_DIR:-/root/apps/capcut}"
+
+# Normalise: strip trailing slash, expand a leading ~, resolve to absolute.
+if [ "$APP_DIR_GIVEN" -eq 1 ]; then
+  case "$APP_DIR" in
+    "~")   APP_DIR="$HOME" ;;
+    "~/"*) APP_DIR="$HOME/${APP_DIR#\~/}" ;;
+  esac
+  case "$APP_DIR" in
+    /*) : ;;
+    *)  APP_DIR="$PWD/$APP_DIR" ;;
+  esac
+  while [ "${APP_DIR%/}" != "$APP_DIR" ] && [ "$APP_DIR" != "/" ]; do
+    APP_DIR="${APP_DIR%/}"
+  done
+  [ -n "$APP_DIR" ] || die "path kosong setelah normalisasi"
+  [ "$APP_DIR" != "/" ] || die "jangan pasang di /"
+fi
+
+REPO_URL="${REPO_URL:-https://github.com/aksaraax/kapkup-tele.git}"
+SERVICE_NAME="capcut-bot"
+NODE_MIN=22
+DRY="${CAPCUT_DRY_RUN:-0}"
+
 run()  { if [ "$DRY" = "1" ]; then printf '  [dry] %s\n' "$*"; else "$@"; fi; }
 
 trap 'die "gagal di baris $LINENO (perintah: $BASH_COMMAND)"' ERR
 
 # ─── uninstall ────────────────────────────────────────────────────────────
-if [ "${1:-}" = "--uninstall" ]; then
+if [ "$UNINSTALL" -eq 1 ]; then
   step "Hentikan dan hapus service"
   run systemctl --user stop "$SERVICE_NAME" || true
   run systemctl --user disable "$SERVICE_NAME" || true
@@ -78,6 +133,35 @@ if [ "$need_node" -eq 1 ]; then
 fi
 
 NODE_BIN="$(command -v node || echo /usr/bin/node)"
+
+# ─── 2b. lokasi folder ────────────────────────────────────────────────────
+# Ask only when the caller did not pin a path and we are at a terminal.
+# A piped run (curl | bash) has no tty, so it keeps the default silently.
+if [ "$APP_DIR_GIVEN" -eq 0 ] && [ "$DRY" != "1" ] && [ -t 0 ] && [ -t 1 ]; then
+  step "Lokasi instalasi"
+  printf '  Folder tujuan [%s]: ' "$APP_DIR"
+  read -r reply || reply=""
+  if [ -n "${reply:-}" ]; then
+    case "$reply" in
+      "~")   reply="$HOME" ;;
+      "~/"*) reply="$HOME/${reply#\~/}" ;;
+    esac
+    case "$reply" in
+      /*) : ;;
+      *)  reply="$PWD/$reply" ;;
+    esac
+    while [ "${reply%/}" != "$reply" ] && [ "$reply" != "/" ]; do
+      reply="${reply%/}"
+    done
+    [ "$reply" != "/" ] || die "jangan pasang di /"
+    APP_DIR="$reply"
+    # The user just chose this path, so auto-detection must not override it.
+    APP_DIR_GIVEN=1
+    ok "folder: $APP_DIR"
+  else
+    ok "pakai default: $APP_DIR"
+  fi
+fi
 
 # ─── 3. kode ──────────────────────────────────────────────────────────────
 step "Siapkan kode di $APP_DIR"
