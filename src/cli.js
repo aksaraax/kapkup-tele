@@ -6,6 +6,11 @@ import { runPool, checkPool } from './worker.js';
 import { listAccounts, statAccounts, exportsForFile, importAccounts, db } from './db.js';
 import { readListFile, writeListFile } from './accountfile.js';
 import { proxyPool } from './proxy.js';
+import { getSetting } from './settings.js';
+
+// The pool is built from .env on import; the stored setting wins so that a
+// proxy set (or cleared) through the bot also applies to CLI runs.
+proxyPool.replace(getSetting('proxy_list'));
 
 const argv = process.argv.slice(2);
 const cmd = argv[0] || 'help';

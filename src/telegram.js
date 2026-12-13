@@ -9,6 +9,11 @@ import { allSettings, getSetting, setSetting, resetSettings, domainList, nextPas
 
 const { token, admins } = config.telegram;
 
+// Apply the stored proxy list before any job can start. The pool is built from
+// .env at import time, so without this a /proxy clear (or any proxy set from
+// the bot) would be forgotten on restart and .env would silently win again.
+proxyPool.replace(getSetting('proxy_list'));
+
 if (!token) {
   console.error('TG_TOKEN belum diset. Export TG_TOKEN=<token bot> lalu jalankan lagi.');
   process.exit(1);
