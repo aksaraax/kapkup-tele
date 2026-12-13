@@ -8,15 +8,30 @@ Di VPS baru, sebagai root:
 bash <(curl -fsSL https://raw.githubusercontent.com/aksaraax/kapkup-tele/main/setup.sh)
 ```
 
-Script menanyakan token bot dan user id admin, lalu mengerjakan semuanya:
-Node 22+, clone repo ke `/root/apps/capcut`, `npm install`, buat `.env`,
+Script menanyakan folder tujuan, token bot, dan user id admin, lalu
+mengerjakan semuanya: Node 22+, clone repo, `npm install`, buat `.env`,
 uji koneksi, pasang systemd unit, `enable-linger`, jalankan, dan verifikasi.
 
-Non-interaktif:
+Folder tujuan bisa langsung ditentukan, jadi tidak perlu menunggu prompt:
 
 ```bash
-TG_TOKEN=xxx TG_ADMINS=1348811171 \
+bash <(curl -fsSL https://raw.githubusercontent.com/aksaraax/kapkup-tele/main/setup.sh) -d /opt/capcut
+```
+
+Path menerima bentuk absolut, relatif, dan `~`. Garis miring di akhir
+dibuang otomatis. `/` ditolak karena unit file akan menunjuk akar filesystem.
+
+Non-interaktif (tanpa pertanyaan sama sekali):
+
+```bash
+APP_DIR=/opt/capcut TG_TOKEN=xxx TG_ADMINS=1348811171 \
   bash <(curl -fsSL https://raw.githubusercontent.com/aksaraax/kapkup-tele/main/setup.sh)
+```
+
+Bantuan:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/aksaraax/kapkup-tele/main/setup.sh) --help
 ```
 
 Lihat rencana tanpa mengubah apa pun:
@@ -28,8 +43,11 @@ CAPCUT_DRY_RUN=1 TG_TOKEN=x bash <(curl -fsSL https://raw.githubusercontent.com/
 Hapus service (data dan `.env` tetap):
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/aksaraax/kapkup-tele/main/setup.sh) --uninstall
+bash <(curl -fsSL https://raw.githubusercontent.com/aksaraax/kapkup-tele/main/setup.sh) --uninstall -d /opt/capcut
 ```
+
+Tanpa `-d`, uninstall tetap berjalan karena service-nya dipanggil lewat nama,
+bukan lewat path.
 
 Script aman dijalankan berkali-kali: bagian yang sudah beres dilewati.
 Kalau ada langkah gagal, script berhenti dan menyebut baris penyebabnya.

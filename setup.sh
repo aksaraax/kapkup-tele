@@ -90,7 +90,9 @@ if [ "$UNINSTALL" -eq 1 ]; then
   run systemctl --user disable "$SERVICE_NAME" || true
   run rm -f "$HOME/.config/systemd/user/$SERVICE_NAME.service"
   run systemctl --user daemon-reload || true
-  ok "service dihapus. file di $APP_DIR dan .env tidak disentuh."
+  # Files are never touched here, so do not name a path — it may not be the
+  # one the service actually used.
+  ok "service dihapus. folder instalasi dan .env tidak disentuh."
   exit 0
 fi
 
