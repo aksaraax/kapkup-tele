@@ -52,7 +52,9 @@ export default {
     // file path or inline list: http://user:pass@host:port, socks5://host:port
     list: process.env.PROXY_LIST || '',
     file: process.env.PROXY_FILE || '',
-    rotate: process.env.PROXY_ROTATE !== '0',
+    // Accept the values people actually write in .env. Comparing against '0'
+    // alone made PROXY_ROTATE=false (the obvious spelling) mean "rotate on".
+    rotate: !/^(0|false|no|off)$/i.test(String(process.env.PROXY_ROTATE ?? '').trim()),
   },
 
   // --- Telegram ---
