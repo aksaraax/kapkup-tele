@@ -1,5 +1,57 @@
 # Deploy di VPS baru
 
+## Cara cepat (satu perintah)
+
+Di VPS baru, sebagai root:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/aksaraax/kapkup-tele/main/setup.sh)
+```
+
+Script menanyakan token bot dan user id admin, lalu mengerjakan semuanya:
+Node 22+, clone repo ke `/root/apps/capcut`, `npm install`, buat `.env`,
+uji koneksi, pasang systemd unit, `enable-linger`, jalankan, dan verifikasi.
+
+Non-interaktif:
+
+```bash
+TG_TOKEN=xxx TG_ADMINS=1348811171 \
+  bash <(curl -fsSL https://raw.githubusercontent.com/aksaraax/kapkup-tele/main/setup.sh)
+```
+
+Lihat rencana tanpa mengubah apa pun:
+
+```bash
+CAPCUT_DRY_RUN=1 TG_TOKEN=x bash <(curl -fsSL https://raw.githubusercontent.com/aksaraax/kapkup-tele/main/setup.sh)
+```
+
+Hapus service (data dan `.env` tetap):
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/aksaraax/kapkup-tele/main/setup.sh) --uninstall
+```
+
+Script aman dijalankan berkali-kali: bagian yang sudah beres dilewati.
+Kalau ada langkah gagal, script berhenti dan menyebut baris penyebabnya.
+
+Setelah selesai, buktikan autostart tahan reboot:
+
+```bash
+reboot
+```
+
+Lalu tanpa login sama sekali:
+
+```bash
+systemctl --user is-active capcut-bot     # harus: active
+```
+
+---
+
+## Cara manual
+
+Di bawah ini langkah yang sama, kalau ingin dikerjakan tangan.
+
 Panduan ini ditulis untuk Ubuntu/Debian dengan akses `root`. Semua perintah
 dijalankan di VPS baru, bukan di mesin lama.
 
