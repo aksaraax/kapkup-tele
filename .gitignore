@@ -1,0 +1,24 @@
+# dependencies
+node_modules/
+
+# secrets — never commit real credentials
+.env
+*.pem
+*.key
+
+# runtime state
+data/
+*.db
+*.db-journal
+*.db-wal
+*.log
+
+# scratch / probe scripts
+.probe/
+.tmp*
+.*.mjs
+
+# os noise
+.DS_Store
+Thumbs.db
+*.swp

@@ -1,0 +1,21 @@
+{
+  "name": "capcut-bot",
+  "version": "1.0.0",
+  "description": "CapCut auto-register + login/plan checker (API-only, multi-thread, proxy, Telegram)",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/telegram.js",
+    "cli": "node src/cli.js",
+    "tg": "node src/telegram.js",
+    "register": "node src/cli.js register",
+    "check": "node src/cli.js check"
+  },
+  "dependencies": {
+    "grammy": "^1.42.0",
+    "undici": "^7.16.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
